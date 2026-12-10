@@ -30,6 +30,7 @@ h2{font-size:15px;margin:18px 0 8px}
 </main><script>
 const fmt=(n,d=2)=>(n>0?'+':'')+Number(n||0).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 const cls=n=>n>0?'pos':n<0?'neg':'';
+const price=n=>Number(n).toLocaleString('id-ID',{maximumSignificantDigits:8});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function load(){
   const d=await (await fetch('/api/summary')).json();
