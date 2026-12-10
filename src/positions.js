@@ -24,6 +24,7 @@ function pnlUsdt(position, exitPrice) {
 function openPosition(candidate, config, now = Date.now()) {
   return {
     id: `${candidate.symbol}-${candidate.signalBarTime}`,
+    mode: 'paper',
     symbol: candidate.symbol,
     side: candidate.direction === 'BUY' ? 'LONG' : 'SHORT',
     signalBarTime: candidate.signalBarTime,

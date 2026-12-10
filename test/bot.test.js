@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { checkPosition, bufferStop } = require('../src/positions');
 const { scoreSignal, selectForSlots } = require('../src/ranking');
-const { loadConfig, assertLiveDisabled } = require('../src/config');
+const { loadConfig, assertLiveConfig } = require('../src/config');
 const { mapUniverse } = require('../src/universe');
 
 function pos(side) {
@@ -65,10 +65,19 @@ test('ranking: skor 0-100 dan cap 3 posisi, satu per pair', () => {
   assert.ok(!decisions.some((d) => d.symbol === 'S0USDT'));
 });
 
-test('guard: LIVE_TRADING=true ditolak, default false', () => {
+test('guard: LIVE_TRADING=true tanpa key lengkap gagal start', () => {
   assert.equal(loadConfig({}).liveTrading, false);
-  assert.throws(() => loadConfig({ LIVE_TRADING: 'true' }), /ditolak/);
-  assert.throws(() => assertLiveDisabled({ liveTrading: true }), /paper\/dry-run/);
+  assert.throws(() => loadConfig({ LIVE_TRADING: 'true' }), /BITGET_API_KEY/);
+  assert.throws(
+    () => loadConfig({ LIVE_TRADING: 'true', BITGET_API_KEY: 'x' }),
+    /BITGET_API_SECRET.*BITGET_API_PASSPHRASE/,
+  );
+  const live = loadConfig({
+    LIVE_TRADING: 'true', BITGET_API_KEY: 'x',
+    BITGET_API_SECRET: 'y', BITGET_API_PASSPHRASE: 'z',
+  });
+  assert.equal(live.liveTrading, true);
+  assert.equal(assertLiveConfig(live), true);
 });
 
 test('universe: filter stable/wrapped/gold dan map ke futures', () => {
@@ -106,5 +115,5 @@ test('setting live placeholder: default false dan API key kosong', () => {
   assert.equal(c.bitgetApiKey, '');
   assert.equal(c.bitgetApiSecret, '');
   assert.equal(c.bitgetApiPassphrase, '');
-  assert.throws(() => loadConfig({ LIVE_TRADING: 'true' }), /ditolak/);
+  assert.throws(() => loadConfig({ LIVE_TRADING: 'true' }), /kredensial belum lengkap/);
 });

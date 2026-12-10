@@ -7,6 +7,7 @@ const { analyzeCandles } = require('./strategy');
 const { getUniverse } = require('./universe');
 const { scoreSignal, selectForSlots } = require('./ranking');
 const { openPosition, checkPosition, liveR, pnlUsdt } = require('./positions');
+const { createLiveExecutor } = require('./live');
 
 function loadState(dataDir) {
   const file = path.join(dataDir, 'state.json');
@@ -40,7 +41,34 @@ async function mapLimit(items, limit, fn) {
 function createBot(config, deps = {}) {
   const bitget = deps.bitget || bg;
   const state = deps.state || loadState(config.dataDir);
+  if (!state.liveStatus) state.liveStatus = { unknown: [], blockedReason: null };
   const log = deps.log || ((m) => console.log(`${new Date().toISOString()} ${m}`));
+  const executor = config.liveTrading
+    ? (deps.executor || createLiveExecutor(config, {
+      contractsProvider: () => bitget.contracts(), log,
+    }))
+    : null;
+
+  async function init() {
+    if (!executor) return { mode: 'paper' };
+    const paperOpen = state.positions.filter((p) => p.mode !== 'live');
+    if (paperOpen.length) {
+      log(`PERINGATAN: ${paperOpen.length} posisi paper lama tidak dikelola mode LIVE`);
+    }
+    const rec = await executor.reconcileNow(state.positions);
+    state.liveStatus = {
+      unknown: rec.unknown.map((p) => `${p.symbol} ${p.side}`),
+      blockedReason: rec.unknown.length
+        ? 'posisi exchange tak dikenal, open baru diblokir' : null,
+    };
+    if (rec.unknown.length) {
+      log(`REKONSILIASI: posisi exchange tak dikenal ${state.liveStatus.unknown.join(', ')}; open baru diblokir`);
+    } else {
+      log(`REKONSILIASI LIVE ok: ${rec.exchange.length} posisi exchange, ${rec.missing.length} lokal hilang`);
+    }
+    saveState(config.dataDir, state);
+    return { mode: 'live', unknown: state.liveStatus.unknown };
+  }
 
   async function resolveSymbols() {
     if (config.source === 'watchlist') return { symbols: config.watchlist, source: 'watchlist' };
@@ -93,14 +121,46 @@ function createBot(config, deps = {}) {
       }
     });
 
-    const openSymbols = new Set(state.positions.map((p) => p.symbol));
+    let openSymbols = new Set(state.positions.map((p) => p.symbol));
+    let liveBlocked = null;
+    if (executor) {
+      const rec = await executor.reconcileNow(state.positions);
+      openSymbols = new Set(rec.exchange.map((p) => p.symbol));
+      state.liveStatus = {
+        unknown: rec.unknown.map((p) => `${p.symbol} ${p.side}`),
+        blockedReason: rec.unknown.length
+          ? 'posisi exchange tak dikenal, open baru diblokir' : null,
+      };
+      if (rec.unknown.length) liveBlocked = state.liveStatus.blockedReason;
+      if (config.killSwitch) liveBlocked = 'KILL_SWITCH aktif';
+    }
     const candidates = rows.filter((r) => r.fresh && !r.error
       && !state.doneSignals[`${r.symbol}:${r.direction}:${r.signalBarTime}`]);
     const decisions = selectForSlots(candidates, openSymbols, config.maxOpenPositions);
 
     const opened = [];
+    const liveSkipped = [];
     for (const d of decisions) {
       if (d.decision !== 'OPEN') continue;
+      if (executor) {
+        if (liveBlocked) { liveSkipped.push(`${d.symbol}: ${liveBlocked}`); continue; }
+        try {
+          const result = await executor.openLive(d, state.positions, state.trades, now);
+          if (result.skipped) {
+            liveSkipped.push(`${d.symbol}: ${result.skipped}`);
+            log(`SKIP LIVE ${d.symbol}: ${result.skipped}`);
+            continue;
+          }
+          state.positions.push(result);
+          state.doneSignals[`${d.symbol}:${d.direction}:${d.signalBarTime}`] = now;
+          opened.push(result);
+          log(`OPEN LIVE ${result.symbol} ${result.side} entry=${result.entry} size=${result.size} SL=${result.stopLoss} TP3=${result.tp3} skor=${d.rankScore}`);
+        } catch (error) {
+          liveSkipped.push(`${d.symbol}: ${error.message}`);
+          log(`GAGAL OPEN LIVE ${d.symbol}: ${error.message}`);
+        }
+        continue;
+      }
       const position = openPosition(d, config, now);
       state.positions.push(position);
       state.doneSignals[`${d.symbol}:${d.direction}:${d.signalBarTime}`] = now;
@@ -116,6 +176,7 @@ function createBot(config, deps = {}) {
       fresh: candidates.length,
       opened: opened.map((p) => p.symbol),
       skippedCap: decisions.filter((d) => d.decision === 'SKIPPED_CAP').map((d) => d.symbol),
+      liveSkipped,
       errors: rows.filter((r) => r.error).length,
     };
     saveState(config.dataDir, state);
@@ -124,6 +185,23 @@ function createBot(config, deps = {}) {
   }
 
   async function checkPositions(now = Date.now()) {
+    if (executor) {
+      const tickers = await bitget.tickers();
+      const result = await executor.checkLive(state.positions, tickers, now);
+      state.positions = result.positions;
+      for (const trade of result.closed) {
+        state.trades.unshift(trade);
+        log(`CLOSE LIVE ${trade.symbol} ${trade.exitReason} @ ${trade.exitPrice} (${trade.resultR}R, ${trade.pnlUsdt} USDT)`);
+      }
+      state.trades = state.trades.slice(0, 1000);
+      state.liveStatus = {
+        unknown: result.unknown.map((p) => `${p.symbol} ${p.side}`),
+        blockedReason: result.unknown.length
+          ? 'posisi exchange tak dikenal, open baru diblokir' : null,
+      };
+      saveState(config.dataDir, state);
+      return { checked: result.positions.length + result.closed.length, closed: result.closed };
+    }
     if (!state.positions.length) return { checked: 0, closed: [] };
     const tickers = await bitget.tickers();
     const closed = [];
@@ -153,8 +231,10 @@ function createBot(config, deps = {}) {
     const realized = Math.round(state.trades.reduce((a, t) => a + t.pnlUsdt, 0) * 10000) / 10000;
     const floating = Math.round(state.positions.reduce((a, p) => a + pnlUsdt(p, p.lastPrice), 0) * 10000) / 10000;
     return {
-      mode: 'paper-dry-run',
-      liveTrading: false,
+      mode: config.liveTrading ? 'LIVE' : 'PAPER',
+      liveTrading: Boolean(config.liveTrading),
+      killSwitch: Boolean(config.killSwitch),
+      liveStatus: state.liveStatus || { unknown: [], blockedReason: null },
       source: config.source,
       config: {
         marginUsdt: config.marginUsdt, leverage: config.leverage,
@@ -180,7 +260,7 @@ function createBot(config, deps = {}) {
     };
   }
 
-  return { scanOnce, checkPositions, summary, state };
+  return { init, scanOnce, checkPositions, summary, state };
 }
 
 module.exports = { createBot, loadState, saveState };

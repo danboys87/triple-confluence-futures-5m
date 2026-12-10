@@ -1,8 +1,9 @@
 'use strict';
 
 /**
- * Triple Confluence Futures 5 Menit — PAPER / DRY-RUN ONLY.
- * Tidak ada order live, tidak ada API key. LIVE_TRADING=true ditolak.
+ * Triple Confluence Futures 5 Menit.
+ * Default PAPER. LIVE hanya bila LIVE_TRADING=true + ketiga kredensial
+ * Bitget terisi di environment (Railway Variables).
  */
 
 const http = require('http');
@@ -15,6 +16,7 @@ async function main() {
   const bot = createBot(config);
   const args = process.argv.slice(2);
 
+  await bot.init();
   if (args.includes('--once')) {
     await bot.checkPositions();
     const { summary } = await bot.scanOnce();
@@ -28,7 +30,7 @@ async function main() {
       res.end('Password dashboard diperlukan');
     } else if (req.url === '/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, mode: 'paper-dry-run', liveTrading: false }));
+      res.end(JSON.stringify({ ok: true, mode: config.liveTrading ? 'LIVE' : 'PAPER', liveTrading: config.liveTrading }));
     } else if (req.url === '/api/summary') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify(bot.summary(), null, 2));
@@ -39,7 +41,7 @@ async function main() {
       res.writeHead(404); res.end();
     }
   });
-  server.listen(config.port, () => console.log(`health di :${config.port} (paper/dry-run)`));
+  server.listen(config.port, () => console.log(`health di :${config.port} (${config.liveTrading ? 'LIVE' : 'PAPER'})`));
 
   // Cek posisi tiap 1 menit; scan tiap 5 menit, ~1 menit setelah candle tutup.
   const tick = async () => {

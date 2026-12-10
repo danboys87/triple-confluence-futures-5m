@@ -7,7 +7,7 @@ function dashboardHtml() {
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Triple Confluence Futures 5 Menit — Paper</title>
+<title>Triple Confluence Futures 5 Menit</title>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#0f1115;color:#e8eaed}
 main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
@@ -19,9 +19,11 @@ h2{font-size:15px;margin:18px 0 8px}
 .row{background:#1a1d24;border:1px solid #2a2e38;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}
 .mut{color:#9aa0a6;font-size:12px}.pos{color:#34d399}.neg{color:#f87171}
 .badge{font-size:11px;padding:2px 7px;border-radius:99px;background:#2a2e38}
+.mode{font-size:13px;font-weight:800;padding:4px 10px;border-radius:8px;vertical-align:middle}
+.mode.live{background:#7f1d1d;color:#fecaca}.mode.paper{background:#1e3a2f;color:#a7f3d0}
 </style></head><body><main>
-<h1>Triple Confluence Futures 5 Menit</h1>
-<div class="sub" id="sub">Paper / dry-run — bukan live trading</div>
+<h1>Triple Confluence Futures 5 Menit <span class="mode paper" id="mode">…</span></h1>
+<div class="sub" id="sub">Memuat…</div>
 <div class="cards" id="cards"></div>
 <h2>Posisi Terbuka</h2><div id="open"></div>
 <h2>Trade Terakhir</h2><div id="trades"></div>
@@ -31,7 +33,13 @@ const cls=n=>n>0?'pos':n<0?'neg':'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function load(){
   const d=await (await fetch('/api/summary')).json();
-  document.getElementById('sub').textContent='Paper / dry-run · '+d.source+' · margin '+d.config.marginUsdt+' USDT × '+d.config.leverage+'x · maks '+d.config.maxOpenPositions+' posisi'
+  const modeEl=document.getElementById('mode');
+  modeEl.textContent=d.liveTrading?'● LIVE':'PAPER';
+  modeEl.className='mode '+(d.liveTrading?'live':'paper');
+  document.getElementById('sub').textContent=(d.liveTrading?'LIVE TRADING — order asli di Bitget':'Paper / dry-run — bukan live trading')
+    +(d.killSwitch?' · KILL SWITCH AKTIF':'')
+    +((d.liveStatus&&d.liveStatus.blockedReason)?' · '+d.liveStatus.blockedReason:'')
+    +' · '+d.source+' · margin '+d.config.marginUsdt+' USDT × '+d.config.leverage+'x · maks '+d.config.maxOpenPositions+' posisi'
     +(d.lastScan?' · scan terakhir '+new Date(d.lastScan.at).toLocaleString('id-ID')+' ('+d.lastScan.scanned+' pair)':'');
   const cards=[['Open',d.open.length+'/'+d.config.maxOpenPositions,''],['PnL Mengambang',fmt(d.floatingPnlUsdt)+' USDT',cls(d.floatingPnlUsdt)],
     ['Close',d.closedCount,''],['PnL Sudah Close',fmt(d.realizedPnlUsdt)+' USDT',cls(d.realizedPnlUsdt)],

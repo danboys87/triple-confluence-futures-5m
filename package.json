@@ -1,1 +1,15 @@
-{"description":"Triple Confluence Futures 5 Menit — paper/dry-run bot Bitget USDT-M futures (bukan live trading)","engines":{"node":">=18"},"license":"MIT","main":"index.js","name":"triple-confluence-futures-5m","scripts":{"once":"node index.js --once","start":"node index.js","test":"node --test"},"version":"0.1.0"}
+{
+  "description": "Triple Confluence Futures 5 Menit \u2014 bot Bitget USDT-M futures, paper default, live opsional dengan pengaman",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "index.js",
+  "name": "triple-confluence-futures-5m",
+  "scripts": {
+    "once": "node index.js --once",
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "version": "0.1.0"
+}

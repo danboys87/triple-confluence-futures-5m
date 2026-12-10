@@ -1,6 +1,6 @@
 'use strict';
 
-/** Public Bitget USDT-M futures market data. No API key, no order placement. */
+/** Public Bitget USDT-M futures market data. No API key needed here. */
 
 const BASE = 'https://api.bitget.com';
 const PRODUCT = 'USDT-FUTURES';
@@ -34,6 +34,12 @@ async function contracts() {
     baseCoin: row.baseCoin,
     quoteCoin: row.quoteCoin,
     symbolStatus: row.symbolStatus,
+    volumePlace: row.volumePlace,
+    pricePlace: row.pricePlace,
+    priceEndStep: row.priceEndStep,
+    sizeMultiplier: row.sizeMultiplier,
+    minTradeNum: row.minTradeNum,
+    minTradeUSDT: row.minTradeUSDT,
   }));
 }
 
