@@ -6,7 +6,7 @@ const bg = require('./bitget');
 const { analyzeCandles } = require('./strategy');
 const { getUniverse } = require('./universe');
 const { scoreSignal, selectForSlots } = require('./ranking');
-const { openPosition, checkPosition, liveR } = require('./positions');
+const { openPosition, checkPosition, liveR, pnlUsdt } = require('./positions');
 
 function loadState(dataDir) {
   const file = path.join(dataDir, 'state.json');
@@ -149,17 +149,33 @@ function createBot(config, deps = {}) {
   function summary() {
     const wins = state.trades.filter((t) => t.pnlUsdt > 0).length;
     const losses = state.trades.filter((t) => t.pnlUsdt < 0).length;
+    const impas = state.trades.length - wins - losses;
+    const realized = Math.round(state.trades.reduce((a, t) => a + t.pnlUsdt, 0) * 10000) / 10000;
+    const floating = Math.round(state.positions.reduce((a, p) => a + pnlUsdt(p, p.lastPrice), 0) * 10000) / 10000;
     return {
       mode: 'paper-dry-run',
       liveTrading: false,
       source: config.source,
+      config: {
+        marginUsdt: config.marginUsdt, leverage: config.leverage,
+        maxOpenPositions: config.maxOpenPositions,
+      },
       open: state.positions.map((p) => ({
         symbol: p.symbol, side: p.side, entry: p.entry, currentStop: p.currentStop,
-        tpHit: p.tpHit, liveR: Math.round(liveR(p, p.lastPrice) * 100) / 100,
+        tp1: p.tp1, tp2: p.tp2, tp3: p.tp3, tpHit: p.tpHit,
+        liveR: Math.round(liveR(p, p.lastPrice) * 100) / 100,
+        pnlUsdt: Math.round(pnlUsdt(p, p.lastPrice) * 10000) / 10000,
       })),
       closedCount: state.trades.length,
-      wins, losses,
-      realizedPnlUsdt: Math.round(state.trades.reduce((a, t) => a + t.pnlUsdt, 0) * 10000) / 10000,
+      wins, losses, impas,
+      winrate: wins + losses ? Math.round((wins / (wins + losses)) * 10000) / 100 : 0,
+      floatingPnlUsdt: floating,
+      realizedPnlUsdt: realized,
+      totalPnlUsdt: Math.round((floating + realized) * 10000) / 10000,
+      recentTrades: state.trades.slice(0, 10).map((t) => ({
+        symbol: t.symbol, side: t.side, exitReason: t.exitReason,
+        resultR: t.resultR, pnlUsdt: t.pnlUsdt, closedAt: t.closedAt,
+      })),
       lastScan: state.lastScan,
     };
   }

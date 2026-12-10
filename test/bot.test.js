@@ -82,3 +82,10 @@ test('universe: filter stable/wrapped/gold dan map ke futures', () => {
   })).concat([{ symbol: 'AAPLUSDT', baseCoin: 'aapl', quoteCoin: 'USDT', symbolStatus: 'normal' }]);
   assert.deepEqual(mapUniverse(coins, contracts), ['BTCUSDT', 'NEARUSDT']);
 });
+
+const { dashboardHtml } = require('../src/dashboard');
+test('dashboard sederhana memuat ringkasan dan posisi', () => {
+  const html = dashboardHtml();
+  assert.match(html, /Posisi Terbuka/);
+  assert.match(html, /\/api\/summary/);
+});

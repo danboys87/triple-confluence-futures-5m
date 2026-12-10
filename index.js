@@ -8,6 +8,7 @@
 const http = require('http');
 const { loadConfig } = require('./src/config');
 const { createBot } = require('./src/bot');
+const { dashboardHtml } = require('./src/dashboard');
 
 async function main() {
   const config = loadConfig();
@@ -25,9 +26,12 @@ async function main() {
     if (req.url === '/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, mode: 'paper-dry-run', liveTrading: false }));
-    } else if (req.url === '/') {
+    } else if (req.url === '/api/summary') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify(bot.summary(), null, 2));
+    } else if (req.url === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(dashboardHtml());
     } else {
       res.writeHead(404); res.end();
     }
