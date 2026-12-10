@@ -9,6 +9,8 @@ const { scoreSignal, selectForSlots } = require('./ranking');
 const { openPosition, checkPosition, liveR, pnlUsdt } = require('./positions');
 const { createLiveExecutor } = require('./live');
 
+function fmtPrice(n) { return Number(n).toPrecision(8).replace(/\.?0+$/, ''); }
+
 function loadState(dataDir) {
   const file = path.join(dataDir, 'state.json');
   try {
@@ -154,7 +156,7 @@ function createBot(config, deps = {}) {
           state.positions.push(result);
           state.doneSignals[`${d.symbol}:${d.direction}:${d.signalBarTime}`] = now;
           opened.push(result);
-          log(`OPEN LIVE ${result.symbol} ${result.side} entry=${result.entry} size=${result.size} SL=${result.stopLoss} TP3=${result.tp3} skor=${d.rankScore}`);
+          log(`OPEN LIVE ${result.symbol} ${result.side} entry=${fmtPrice(result.entry)} size=${result.size} SL=${fmtPrice(result.stopLoss)} TP3=${fmtPrice(result.tp3)} skor=${d.rankScore}`);
         } catch (error) {
           liveSkipped.push(`${d.symbol}: ${error.message}`);
           log(`GAGAL OPEN LIVE ${d.symbol}: ${error.message}`);
@@ -165,7 +167,7 @@ function createBot(config, deps = {}) {
       state.positions.push(position);
       state.doneSignals[`${d.symbol}:${d.direction}:${d.signalBarTime}`] = now;
       opened.push(position);
-      log(`OPEN PAPER ${position.symbol} ${position.side} entry=${position.entry} SL=${position.stopLoss} TP3=${position.tp3} skor=${d.rankScore}`);
+      log(`OPEN PAPER ${position.symbol} ${position.side} entry=${fmtPrice(position.entry)} SL=${fmtPrice(position.stopLoss)} TP3=${fmtPrice(position.tp3)} skor=${d.rankScore}`);
     }
 
     state.lastScan = {
@@ -191,7 +193,7 @@ function createBot(config, deps = {}) {
       state.positions = result.positions;
       for (const trade of result.closed) {
         state.trades.unshift(trade);
-        log(`CLOSE LIVE ${trade.symbol} ${trade.exitReason} @ ${trade.exitPrice} (${trade.resultR}R, ${trade.pnlUsdt} USDT)`);
+        log(`CLOSE LIVE ${trade.symbol} ${trade.exitReason} @ ${fmtPrice(trade.exitPrice)} (${trade.resultR}R, ${trade.pnlUsdt} USDT)`);
       }
       state.trades = state.trades.slice(0, 1000);
       state.liveStatus = {
@@ -213,7 +215,7 @@ function createBot(config, deps = {}) {
       if (result.closed) {
         closed.push(result.closed);
         state.trades.unshift(result.closed);
-        log(`CLOSE PAPER ${result.closed.symbol} ${result.closed.exitReason} @ ${result.closed.exitPrice} (${result.closed.resultR}R, ${result.closed.pnlUsdt} USDT)`);
+        log(`CLOSE PAPER ${result.closed.symbol} ${result.closed.exitReason} @ ${fmtPrice(result.closed.exitPrice)} (${result.closed.resultR}R, ${result.closed.pnlUsdt} USDT)`);
       } else {
         stillOpen.push(result.position);
       }
