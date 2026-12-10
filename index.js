@@ -1,0 +1,54 @@
+'use strict';
+
+/**
+ * Triple Confluence Futures 5 Menit — PAPER / DRY-RUN ONLY.
+ * Tidak ada order live, tidak ada API key. LIVE_TRADING=true ditolak.
+ */
+
+const http = require('http');
+const { loadConfig } = require('./src/config');
+const { createBot } = require('./src/bot');
+
+async function main() {
+  const config = loadConfig();
+  const bot = createBot(config);
+  const args = process.argv.slice(2);
+
+  if (args.includes('--once')) {
+    await bot.checkPositions();
+    const { summary } = await bot.scanOnce();
+    console.log(JSON.stringify({ scan: summary, book: bot.summary() }, null, 2));
+    return;
+  }
+
+  const server = http.createServer((req, res) => {
+    if (req.url === '/health') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, mode: 'paper-dry-run', liveTrading: false }));
+    } else if (req.url === '/') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(bot.summary(), null, 2));
+    } else {
+      res.writeHead(404); res.end();
+    }
+  });
+  server.listen(config.port, () => console.log(`health di :${config.port} (paper/dry-run)`));
+
+  // Cek posisi tiap 1 menit; scan tiap 5 menit, ~1 menit setelah candle tutup.
+  const tick = async () => {
+    try {
+      await bot.checkPositions();
+      const now = new Date();
+      if (now.getMinutes() % 5 === 1) await bot.scanOnce();
+    } catch (error) {
+      console.error('tick error:', error.message);
+    }
+  };
+  await tick();
+  setInterval(tick, 60_000);
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});
