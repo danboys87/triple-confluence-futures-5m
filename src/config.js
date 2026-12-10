@@ -25,6 +25,7 @@ function loadConfig(env = process.env) {
   const config = {
     liveTrading: bool(env.LIVE_TRADING, false),
     port: num(env.PORT, 3000),
+    dashboardPassword: env.DASHBOARD_PASSWORD || '',
     dataDir: env.DATA_DIR || path.join(__dirname, '..', 'data'),
     source: (env.SCAN_SOURCE || 'mcap').toLowerCase(), // mcap | watchlist
     watchlist: (env.WATCHLIST || 'NEAR,HYPE,INJ,LINK,PUMP,AERO,ONDO,UNI')

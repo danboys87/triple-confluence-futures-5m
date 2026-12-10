@@ -8,7 +8,7 @@
 const http = require('http');
 const { loadConfig } = require('./src/config');
 const { createBot } = require('./src/bot');
-const { dashboardHtml } = require('./src/dashboard');
+const { dashboardHtml, isAuthorized } = require('./src/dashboard');
 
 async function main() {
   const config = loadConfig();
@@ -23,7 +23,10 @@ async function main() {
   }
 
   const server = http.createServer((req, res) => {
-    if (req.url === '/health') {
+    if (req.url !== '/health' && !isAuthorized(req, config.dashboardPassword)) {
+      res.writeHead(401, { 'www-authenticate': 'Basic realm="dashboard"' });
+      res.end('Password dashboard diperlukan');
+    } else if (req.url === '/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, mode: 'paper-dry-run', liveTrading: false }));
     } else if (req.url === '/api/summary') {

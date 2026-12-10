@@ -89,3 +89,13 @@ test('dashboard sederhana memuat ringkasan dan posisi', () => {
   assert.match(html, /Posisi Terbuka/);
   assert.match(html, /\/api\/summary/);
 });
+
+const { isAuthorized } = require('../src/dashboard');
+test('password dashboard: tanpa password terbuka, dengan password dicek', () => {
+  assert.equal(isAuthorized({ headers: {} }, ''), true);
+  assert.equal(isAuthorized({ headers: {} }, 'rahasia'), false);
+  const ok = 'Basic ' + Buffer.from('admin:rahasia').toString('base64');
+  const bad = 'Basic ' + Buffer.from('admin:salah').toString('base64');
+  assert.equal(isAuthorized({ headers: { authorization: ok } }, 'rahasia'), true);
+  assert.equal(isAuthorized({ headers: { authorization: bad } }, 'rahasia'), false);
+});

@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('crypto');
+
 /** Dashboard sederhana satu halaman: ringkasan, posisi terbuka, trade terakhir. */
 function dashboardHtml() {
   return `<!doctype html>
@@ -51,4 +53,19 @@ load();setInterval(load,30000);
 </script></body></html>`;
 }
 
-module.exports = { dashboardHtml };
+/**
+ * Basic Auth untuk dashboard. Aktif hanya bila DASHBOARD_PASSWORD diisi
+ * (di Railway: Variables, jangan tulis password asli di repo).
+ * Username bebas/diabaikan, yang dicek password-nya.
+ */
+function isAuthorized(req, password) {
+  if (!password) return true;
+  const header = req.headers && req.headers.authorization;
+  if (!header || !header.startsWith('Basic ')) return false;
+  const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+  const given = decoded.slice(decoded.indexOf(':') + 1);
+  const a = Buffer.from(given); const b = Buffer.from(password);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+module.exports = { dashboardHtml, isAuthorized };

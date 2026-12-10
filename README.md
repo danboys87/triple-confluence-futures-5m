@@ -60,8 +60,11 @@ set `DATA_DIR` ke mount path volume, misalnya `/data`).
 2. Di Railway, buat service dari repo tersebut (Dockerfile terdeteksi
    otomatis; `railway.json` mengatur healthcheck `/health` dan 1 replica).
 3. Pasang volume, set `DATA_DIR` ke mount path-nya.
-4. Biarkan `LIVE_TRADING=false`. Tidak ada secret yang perlu diisi untuk
-   dry-run.
+4. Biarkan `LIVE_TRADING=false`. Untuk password dashboard, isi variable
+   `DASHBOARD_PASSWORD` di Railway Variables (jangan tulis password asli
+   di repo); browser akan meminta password saat dashboard dibuka.
+   Dashboard diakses lewat domain publik Railway (Settings → Networking →
+   Generate Domain), halaman utama `/`.
 
 Satu replica saja: dua instance yang berjalan bersamaan bisa membuka
 posisi paper dobel dari sinyal yang sama.
