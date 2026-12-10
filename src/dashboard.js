@@ -50,7 +50,7 @@ async function load(){
   document.getElementById('open').innerHTML=d.open.length?d.open.map(p=>
     '<div class="row"><b>'+esc(p.symbol)+'</b> <span class="badge">'+esc(p.side)+'</span> '
     +'<span class="'+cls(p.pnlUsdt)+'">'+fmt(p.pnlUsdt)+' USDT ('+fmt(p.liveR)+'R)</span>'
-    +'<div class="mut">Entry '+p.entry+' · Stop '+p.currentStop+' · TP1 '+p.tp1+' · TP3 '+p.tp3+(p.tpHit?' · TP'+p.tpHit+' kena':'')+'</div></div>').join('')
+    +'<div class="mut">Entry '+price(p.entry)+' · Stop '+price(p.currentStop)+' · TP1 '+price(p.tp1)+' · TP3 '+price(p.tp3)+(p.tpHit?' · TP'+p.tpHit+' kena':'')+'</div></div>').join('')
     :'<div class="row mut">Tidak ada posisi terbuka</div>';
   document.getElementById('trades').innerHTML=d.recentTrades.length?d.recentTrades.map(t=>
     '<div class="row"><b>'+esc(t.symbol)+'</b> <span class="badge">'+esc(t.side)+'</span> '+esc(t.exitReason)+' '

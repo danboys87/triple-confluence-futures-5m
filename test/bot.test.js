@@ -117,3 +117,8 @@ test('setting live placeholder: default false dan API key kosong', () => {
   assert.equal(c.bitgetApiPassphrase, '');
   assert.throws(() => loadConfig({ LIVE_TRADING: 'true' }), /kredensial belum lengkap/);
 });
+
+test('dashboard memakai formatter harga untuk posisi terbuka', () => {
+  assert.match(dashboardHtml(), /price\(p\.entry\)/);
+  assert.match(dashboardHtml(), /price\(p\.currentStop\)/);
+});
