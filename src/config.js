@@ -53,6 +53,8 @@ function loadConfig(env = process.env) {
     // Batas rugi terealisasi per hari (Asia/Jakarta); default konservatif
     // 5 USDT. Tercapai -> tidak membuka posisi live baru hari itu.
     maxDailyLossUsdt: num(env.MAX_DAILY_LOSS_USDT, 5),
+    // Estimasi fee taker per sisi (% notional) yang dipotong dari PnL.
+    feeRatePct: num(env.FEE_RATE_PCT, 0.06),
     strategy: { engineLag: 0 },
   };
   config.notionalUsdt = config.marginUsdt * config.leverage;

@@ -40,7 +40,7 @@ async function load(){
   document.getElementById('sub').textContent=(d.liveTrading?'LIVE TRADING — order asli di Bitget':'Paper / dry-run — bukan live trading')
     +(d.killSwitch?' · KILL SWITCH AKTIF':'')
     +((d.liveStatus&&d.liveStatus.blockedReason)?' · '+d.liveStatus.blockedReason:'')
-    +' · '+d.source+' · margin '+d.config.marginUsdt+' USDT × '+d.config.leverage+'x · maks '+d.config.maxOpenPositions+' posisi'
+    +' · '+d.source+' · margin '+d.config.marginUsdt+' USDT × '+d.config.leverage+'x · maks '+d.config.maxOpenPositions+' posisi · PnL setelah estimasi fee'
     +(d.lastScan?' · scan terakhir '+new Date(d.lastScan.at).toLocaleString('id-ID')+' ('+d.lastScan.scanned+' pair)':'');
   const cards=[['Open',d.open.length+'/'+d.config.maxOpenPositions,''],['PnL Mengambang',fmt(d.floatingPnlUsdt)+' USDT',cls(d.floatingPnlUsdt)],
     ['Close',d.closedCount,''],['PnL Sudah Close',fmt(d.realizedPnlUsdt)+' USDT',cls(d.realizedPnlUsdt)],

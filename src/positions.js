@@ -17,8 +17,25 @@ function liveR(position, price) {
   return signOf(position) * (price - position.entry) / position.riskDistance;
 }
 
-function pnlUsdt(position, exitPrice) {
+const DEFAULT_FEE_RATE_PCT = 0.06; // estimasi fee taker per sisi, % notional
+
+function feeUsdt(position) {
+  const rate = position.feeRatePct ?? DEFAULT_FEE_RATE_PCT;
+  return position.notionalUsdt * 2 * rate / 100; // bolak-balik entry+exit
+}
+
+function grossPnlUsdt(position, exitPrice) {
   return position.notionalUsdt * signOf(position) * (exitPrice - position.entry) / position.entry;
+}
+
+/** PnL bersih setelah estimasi fee bolak-balik (funding/slippage belum). */
+function pnlUsdt(position, exitPrice) {
+  return grossPnlUsdt(position, exitPrice) - feeUsdt(position);
+}
+
+/** PnL bersih trade tersimpan; trade lama tanpa feeUsdt dipotong estimasi. */
+function netTradePnlUsdt(trade) {
+  return trade.feeUsdt != null ? trade.pnlUsdt : trade.pnlUsdt - feeUsdt(trade);
 }
 
 function openPosition(candidate, config, now = Date.now()) {
@@ -39,6 +56,7 @@ function openPosition(candidate, config, now = Date.now()) {
     leverage: config.leverage,
     marginMode: 'isolated',
     notionalUsdt: config.notionalUsdt,
+    feeRatePct: config.feeRatePct ?? DEFAULT_FEE_RATE_PCT,
     rankScore: candidate.rankScore,
     rank: candidate.rank,
     openedAt: now,
@@ -85,9 +103,11 @@ function close(position, exitPrice, reason, resultR, now) {
     exitPrice,
     exitReason: reason,
     resultR,
+    grossPnlUsdt: Math.round(grossPnlUsdt(position, exitPrice) * 10000) / 10000,
+    feeUsdt: Math.round(feeUsdt(position) * 10000) / 10000,
     pnlUsdt: Math.round(pnlUsdt(position, exitPrice) * 10000) / 10000,
     closedAt: now,
   };
 }
 
-module.exports = { openPosition, checkPosition, bufferStop, liveR, pnlUsdt };
+module.exports = { openPosition, checkPosition, bufferStop, liveR, pnlUsdt, grossPnlUsdt, feeUsdt, netTradePnlUsdt, DEFAULT_FEE_RATE_PCT };

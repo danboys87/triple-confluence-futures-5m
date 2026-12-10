@@ -24,7 +24,8 @@ for (const side of ['LONG', 'SHORT']) {
     assert.equal(closed.exitReason, 'SL');
     assert.equal(closed.exitPrice, 100 - sign * 2);
     assert.equal(closed.resultR, -1);
-    assert.equal(closed.pnlUsdt, -1);
+    assert.equal(closed.grossPnlUsdt, -1);
+    assert.equal(closed.pnlUsdt, -1.06); // setelah estimasi fee 0,06
   });
 
   test(`${side}: TP1 menggeser stop ke +0,25R lalu exit +0,25R`, () => {
@@ -37,7 +38,8 @@ for (const side of ['LONG', 'SHORT']) {
     assert.equal(back.closed.exitReason, 'BUFFER_0.25R');
     assert.equal(back.closed.exitPrice, 100 + sign * 0.5);
     assert.equal(back.closed.resultR, 0.25);
-    assert.equal(back.closed.pnlUsdt, 0.25);
+    assert.equal(back.closed.grossPnlUsdt, 0.25);
+    assert.equal(back.closed.pnlUsdt, 0.19);
   });
 
   test(`${side}: TP2 hanya penanda, TP3 tepat +3R walau overshoot`, () => {
@@ -48,7 +50,8 @@ for (const side of ['LONG', 'SHORT']) {
     assert.equal(closed.exitReason, 'TP3');
     assert.equal(closed.exitPrice, 100 + sign * 6);
     assert.equal(closed.resultR, 3);
-    assert.equal(closed.pnlUsdt, 3);
+    assert.equal(closed.grossPnlUsdt, 3);
+    assert.equal(closed.pnlUsdt, 2.94);
   });
 }
 
@@ -121,4 +124,13 @@ test('setting live placeholder: default false dan API key kosong', () => {
 test('dashboard memakai formatter harga untuk posisi terbuka', () => {
   assert.match(dashboardHtml(), /price\(p\.entry\)/);
   assert.match(dashboardHtml(), /price\(p\.currentStop\)/);
+});
+
+const { pnlUsdt, feeUsdt, netTradePnlUsdt } = require('../src/positions');
+test('PnL dipotong estimasi fee bolak-balik 0,06% per sisi', () => {
+  const pos = { side: 'LONG', entry: 100, notionalUsdt: 50, feeRatePct: 0.06 };
+  assert.equal(Math.round(feeUsdt(pos) * 10000) / 10000, 0.06);
+  assert.equal(Math.round(pnlUsdt(pos, 100) * 10000) / 10000, -0.06);
+  // trade lama tanpa feeUsdt tetap dipotong estimasi di ringkasan
+  assert.equal(Math.round(netTradePnlUsdt({ pnlUsdt: 0.0278, notionalUsdt: 50 }) * 10000) / 10000, -0.0322);
 });

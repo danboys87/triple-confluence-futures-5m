@@ -447,6 +447,7 @@ function createLiveExecutor(config, deps = {}) {
       leverage: config.leverage,
       marginMode: 'isolated',
       notionalUsdt: config.notionalUsdt,
+      feeRatePct: config.feeRatePct ?? 0.06,
       size,
       rankScore: candidate.rankScore,
       rank: candidate.rank,
@@ -541,13 +542,16 @@ function createLiveExecutor(config, deps = {}) {
   function closeRecord(position, exitPrice, reason, now, estimated = false) {
     const sign = position.side === 'LONG' ? 1 : -1;
     const pnl = position.notionalUsdt * sign * (exitPrice - position.entry) / position.entry;
+    const fee = position.notionalUsdt * 2 * (position.feeRatePct ?? 0.06) / 100;
     return {
       ...position,
       status: 'CLOSED',
       exitPrice,
       exitReason: reason,
       resultR: Math.round((sign * (exitPrice - position.entry) / position.riskDistance) * 10000) / 10000,
-      pnlUsdt: Math.round(pnl * 10000) / 10000,
+      grossPnlUsdt: Math.round(pnl * 10000) / 10000,
+      feeUsdt: Math.round(fee * 10000) / 10000,
+      pnlUsdt: Math.round((pnl - fee) * 10000) / 10000,
       estimated,
       closedAt: now,
     };

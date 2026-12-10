@@ -6,7 +6,7 @@ const bg = require('./bitget');
 const { analyzeCandles } = require('./strategy');
 const { getUniverse } = require('./universe');
 const { scoreSignal, selectForSlots } = require('./ranking');
-const { openPosition, checkPosition, liveR, pnlUsdt } = require('./positions');
+const { openPosition, checkPosition, liveR, pnlUsdt, netTradePnlUsdt } = require('./positions');
 const { createLiveExecutor } = require('./live');
 
 function fmtPrice(n) { return Number(n).toPrecision(8).replace(/\.?0+$/, ''); }
@@ -227,10 +227,10 @@ function createBot(config, deps = {}) {
   }
 
   function summary() {
-    const wins = state.trades.filter((t) => t.pnlUsdt > 0).length;
-    const losses = state.trades.filter((t) => t.pnlUsdt < 0).length;
+    const wins = state.trades.filter((t) => netTradePnlUsdt(t) > 0).length;
+    const losses = state.trades.filter((t) => netTradePnlUsdt(t) < 0).length;
     const impas = state.trades.length - wins - losses;
-    const realized = Math.round(state.trades.reduce((a, t) => a + t.pnlUsdt, 0) * 10000) / 10000;
+    const realized = Math.round(state.trades.reduce((a, t) => a + netTradePnlUsdt(t), 0) * 10000) / 10000;
     const floating = Math.round(state.positions.reduce((a, p) => a + pnlUsdt(p, p.lastPrice), 0) * 10000) / 10000;
     return {
       mode: config.liveTrading ? 'LIVE' : 'PAPER',
@@ -256,7 +256,7 @@ function createBot(config, deps = {}) {
       totalPnlUsdt: Math.round((floating + realized) * 10000) / 10000,
       recentTrades: state.trades.slice(0, 10).map((t) => ({
         symbol: t.symbol, side: t.side, exitReason: t.exitReason,
-        resultR: t.resultR, pnlUsdt: t.pnlUsdt, closedAt: t.closedAt,
+        resultR: t.resultR, pnlUsdt: Math.round(netTradePnlUsdt(t) * 10000) / 10000, closedAt: t.closedAt,
       })),
       lastScan: state.lastScan,
     };

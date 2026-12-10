@@ -37,8 +37,9 @@ sudah tersedia tetapi hanya aktif bila diaktifkan secara eksplisit.
 Entry paper memakai referensi `close[1]` (close candle sebelum candle
 sinyal), sama seperti trade plan Space. Harga itu sudah lewat saat sinyal
 terkonfirmasi, jadi hasil paper/backtest lebih optimistis daripada fill
-live yang memakai harga pasar setelah candle tutup. PnL paper juga belum
-memotong fee, funding, dan slippage. Selisih ini harus diukur lewat
+live yang memakai harga pasar setelah candle tutup. PnL sudah dipotong estimasi fee taker bolak-balik
+(`FEE_RATE_PCT`, default 0,06% per sisi dari notional), tetapi belum
+memotong funding dan slippage. Selisih ini harus diukur lewat
 shadow run sebelum keputusan live apa pun.
 
 ## Menjalankan
