@@ -99,3 +99,12 @@ test('password dashboard: tanpa password terbuka, dengan password dicek', () => 
   assert.equal(isAuthorized({ headers: { authorization: ok } }, 'rahasia'), true);
   assert.equal(isAuthorized({ headers: { authorization: bad } }, 'rahasia'), false);
 });
+
+test('setting live placeholder: default false dan API key kosong', () => {
+  const c = loadConfig({});
+  assert.equal(c.liveTrading, false);
+  assert.equal(c.bitgetApiKey, '');
+  assert.equal(c.bitgetApiSecret, '');
+  assert.equal(c.bitgetApiPassphrase, '');
+  assert.throws(() => loadConfig({ LIVE_TRADING: 'true' }), /ditolak/);
+});

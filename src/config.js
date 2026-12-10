@@ -24,6 +24,12 @@ function assertLiveDisabled(config) {
 function loadConfig(env = process.env) {
   const config = {
     liveTrading: bool(env.LIVE_TRADING, false),
+    // Placeholder setting live untuk Railway Variables. Default kosong dan
+    // belum dipakai: modul eksekusi live belum aktif, LIVE_TRADING=true
+    // tetap ditolak walau ketiganya terisi.
+    bitgetApiKey: env.BITGET_API_KEY || '',
+    bitgetApiSecret: env.BITGET_API_SECRET || '',
+    bitgetApiPassphrase: env.BITGET_API_PASSPHRASE || '',
     port: num(env.PORT, 3000),
     dashboardPassword: env.DASHBOARD_PASSWORD || '',
     dataDir: env.DATA_DIR || path.join(__dirname, '..', 'data'),

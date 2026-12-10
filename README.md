@@ -60,7 +60,10 @@ set `DATA_DIR` ke mount path volume, misalnya `/data`).
 2. Di Railway, buat service dari repo tersebut (Dockerfile terdeteksi
    otomatis; `railway.json` mengatur healthcheck `/health` dan 1 replica).
 3. Pasang volume, set `DATA_DIR` ke mount path-nya.
-4. Biarkan `LIVE_TRADING=false`. Untuk password dashboard, isi variable
+4. Setting live disiapkan sebagai placeholder di Railway Variables:
+   `LIVE_TRADING=false`, `BITGET_API_KEY=`, `BITGET_API_SECRET=`, dan
+   `BITGET_API_PASSPHRASE=` (ketiganya kosong selama paper/dry-run;
+   `LIVE_TRADING=true` tetap ditolak sampai modul live aktif). Untuk password dashboard, isi variable
    `DASHBOARD_PASSWORD` di Railway Variables (jangan tulis password asli
    di repo); browser akan meminta password saat dashboard dibuka.
    Dashboard diakses lewat domain publik Railway (Settings → Networking →
