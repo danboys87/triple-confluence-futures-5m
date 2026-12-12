@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { checkPosition, bufferStop } = require('../src/positions');
+const { checkPosition, bufferStop, openPosition } = require('../src/positions');
 const { scoreSignal, selectForSlots } = require('../src/ranking');
 const { loadConfig, assertLiveConfig } = require('../src/config');
 const { mapUniverse } = require('../src/universe');
@@ -133,4 +133,28 @@ test('PnL dipotong estimasi fee bolak-balik 0,06% per sisi', () => {
   assert.equal(Math.round(pnlUsdt(pos, 100) * 10000) / 10000, -0.06);
   // trade lama tanpa feeUsdt tetap dipotong estimasi di ringkasan
   assert.equal(Math.round(netTradePnlUsdt({ pnlUsdt: 0.0278, notionalUsdt: 50 }) * 10000) / 10000, -0.0322);
+});
+
+
+test('entry paper memakai marketPrice, level digeser dengan jarak R sama', () => {
+  const config = { marginUsdt: 10, leverage: 5, notionalUsdt: 50, feeRatePct: 0.06 };
+  const long = openPosition({
+    symbol: 'BTCUSDT', direction: 'BUY', signalBarTime: 1,
+    entry: 100, marketPrice: 101, riskDistance: 2,
+    stopLoss: 98, tp1: 102, tp2: 104, tp3: 106,
+  }, config, 0);
+  assert.equal(long.entry, 101);
+  assert.equal(long.referenceEntry, 100);
+  assert.equal(long.stopLoss, 99);
+  assert.equal(long.tp1, 103);
+  assert.equal(long.tp3, 107);
+  const short = openPosition({
+    symbol: 'BTCUSDT', direction: 'SELL', signalBarTime: 2,
+    entry: 100, marketPrice: 99, riskDistance: 2,
+    stopLoss: 102, tp1: 98, tp2: 96, tp3: 94,
+  }, config, 0);
+  assert.equal(short.entry, 99);
+  assert.equal(short.stopLoss, 101);
+  assert.equal(short.tp1, 97);
+  assert.equal(short.tp3, 93);
 });

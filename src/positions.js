@@ -39,17 +39,26 @@ function netTradePnlUsdt(trade) {
 }
 
 function openPosition(candidate, config, now = Date.now()) {
+  // Entry paper = harga pasar saat sinyal terkonfirmasi (setelah candle
+  // tutup), bukan referensi close[1] yang sudah lewat. Level SL/TP digeser
+  // mengikuti entry dengan jarak risiko (R) yang sama, persis jalur live.
+  const sign = candidate.direction === 'BUY' ? 1 : -1;
+  const entry = candidate.marketPrice ?? candidate.entry;
+  const stopLoss = entry - sign * candidate.riskDistance;
   return {
     id: `${candidate.symbol}-${candidate.signalBarTime}`,
     mode: 'paper',
     symbol: candidate.symbol,
     side: candidate.direction === 'BUY' ? 'LONG' : 'SHORT',
     signalBarTime: candidate.signalBarTime,
-    entry: candidate.entry, // referensi close[1], lihat README
+    entry,
+    referenceEntry: candidate.entry, // close[1] trade plan, hanya catatan
     marketPriceAtOpen: candidate.marketPrice ?? null,
-    stopLoss: candidate.stopLoss,
-    currentStop: candidate.stopLoss,
-    tp1: candidate.tp1, tp2: candidate.tp2, tp3: candidate.tp3,
+    stopLoss,
+    currentStop: stopLoss,
+    tp1: entry + sign * candidate.riskDistance,
+    tp2: entry + sign * candidate.riskDistance * 2,
+    tp3: entry + sign * candidate.riskDistance * 3,
     tpHit: 0,
     riskDistance: candidate.riskDistance,
     marginUsdt: config.marginUsdt,

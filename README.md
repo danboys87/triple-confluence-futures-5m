@@ -34,10 +34,11 @@ sudah tersedia tetapi hanya aktif bila diaktifkan secara eksplisit.
 
 ## Kejujuran soal entry dan hasil
 
-Entry paper memakai referensi `close[1]` (close candle sebelum candle
-sinyal), sama seperti trade plan Space. Harga itu sudah lewat saat sinyal
-terkonfirmasi, jadi hasil paper/backtest lebih optimistis daripada fill
-live yang memakai harga pasar setelah candle tutup. PnL sudah dipotong estimasi fee taker bolak-balik
+Entry paper memakai harga pasar saat sinyal terkonfirmasi setelah candle
+tutup (`marketPrice`), dan level SL/TP digeser mengikuti entry dengan jarak
+risiko (R) yang sama, persis jalur live. Referensi `close[1]` trade plan
+hanya disimpan sebagai catatan (`referenceEntry`), tidak dipakai untuk PnL.
+PnL sudah dipotong estimasi fee taker bolak-balik
 (`FEE_RATE_PCT`, default 0,06% per sisi dari notional), tetapi belum
 memotong funding dan slippage. Selisih ini harus diukur lewat
 shadow run sebelum keputusan live apa pun.
