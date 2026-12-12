@@ -511,8 +511,12 @@ function createLiveExecutor(config, deps = {}) {
       };
       const sign = position.side === 'LONG' ? 1 : -1;
       const price = position.lastPrice;
-      if (sign * (price - position.tp2) >= 0) position.tpHit = Math.max(position.tpHit, 2);
-      if (position.tpHit < 1 && sign * (price - position.tp1) >= 0) {
+      // TP1 dicek sebelum TP2: harga bisa loncat melewati keduanya di antara
+      // dua pengecekan. Syaratnya stop belum di buffer +0,25R (bukan tpHit),
+      // supaya posisi lama yang tpHit-nya sudah 2 tetap digeser SL-nya.
+      const bufferStop = position.entry + sign * 0.25 * position.riskDistance;
+      const stopBelumBuffer = sign * (bufferStop - position.currentStop) > 0;
+      if (stopBelumBuffer && sign * (price - position.tp1) >= 0) {
         try {
           position = await moveStopAfterTp1(position);
           log(`LIVE ${position.symbol} TP1 kena, SL digeser ke +0,25R (${position.currentStop})`);
@@ -525,6 +529,7 @@ function createLiveExecutor(config, deps = {}) {
           continue;
         }
       }
+      if (sign * (price - position.tp2) >= 0) position.tpHit = Math.max(position.tpHit, 2);
       stillOpen.push(position);
     }
 

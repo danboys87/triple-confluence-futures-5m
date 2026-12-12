@@ -250,6 +250,20 @@ test('TP1 kena -> modify SL ke +0,25R', async () => {
   assert.equal(modify.executePrice, '0');
 });
 
+test('harga loncat melewati TP1 dan TP2 sekaligus -> SL tetap digeser ke +0,25R', async () => {
+  const client = fakeClient();
+  const executor = executorWith(client);
+  const position = await executor.openLive(candidate(), [], []);
+  client.state.positions[0].markPrice = '104.5'; // di atas TP2 (104), belum TP3 (106)
+  const tickers = new Map([['BTCUSDT', { last: 104.5 }]]);
+  const result = await executor.checkLive([position], tickers);
+  assert.equal(result.closed.length, 0);
+  assert.equal(result.positions[0].tpHit, 2);
+  assert.equal(result.positions[0].currentStop, 100.5);
+  const modify = client.calls.find((c) => c[0] === 'modifyTpsl')[1];
+  assert.equal(modify.triggerPrice, '100.5');
+});
+
 test('posisi hilang di exchange dicatat sebagai trade tertutup', async () => {
   const client = fakeClient();
   const executor = executorWith(client);
